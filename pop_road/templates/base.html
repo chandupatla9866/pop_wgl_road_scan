@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Prevent FOUC (Flash of unstyled content) -->
+    <script>
+        if (localStorage.getItem('theme') === 'light' || (!('theme' in localStorage) && !window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.remove('dark');
+        } else {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WGL-RoadScan</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        charcoal: {
+                            900: '#121212',
+                            800: '#1f1f1f',
+                            700: '#2d2d2d',
+                        },
+                        safety: {
+                            orange: '#FF8C00',
+                            orangeHover: '#e07b00',
+                        },
+                        construction: {
+                            yellow: '#F1C40F',
+                        }
+                    },
+                    animation: {
+                        'scanline': 'scan 2.5s linear infinite',
+                        'pulse-glow': 'pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        scan: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100vh)' }
+                        },
+                        'pulse-glow': {
+                            '0%, 100%': { opacity: 1, boxShadow: '0 0 15px #FF8C00' },
+                            '50%': { opacity: .5, boxShadow: '0 0 5px #FF8C00' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #121212;
+            color: #ffffff;
+        }
+        
+        .glass-panel {
+            background: rgba(31, 31, 31, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #121212;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2d2d2d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FF8C00;
+        }
+        
+        .hide-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* LIGHT MODE OVERRIDES */
+        html:not(.dark) body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        
+        html:not(.dark) .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        html:not(.dark) .bg-charcoal-700 { background-color: #e2e8f0; }
+        html:not(.dark) .bg-charcoal-800 { background-color: #f1f5f9; }
+        html:not(.dark) .bg-charcoal-900 { background-color: #ffffff; }
+
+        html:not(.dark) .text-white { color: #0f172a; }
+        html:not(.dark) .text-gray-300 { color: #334155; }
+        html:not(.dark) .text-gray-400 { color: #475569; }
+        html:not(.dark) .text-gray-500 { color: #64748b; }
+
+        html:not(.dark) .border-gray-600 { border-color: #cbd5e1; }
+        html:not(.dark) .border-gray-700 { border-color: #e2e8f0; }
+        html:not(.dark) .border-gray-800 { border-color: #f1f5f9; }
+        
+        html:not(.dark) .placeholder-gray-500::placeholder { color: #94a3b8; }
+
+        /* Map Light Mode Fix */
+        html:not(.dark) .mix-blend-screen {
+            mix-blend-mode: normal !important;
+            filter: invert(0.9) hue-rotate(180deg) brightness(1.2);
+            opacity: 1 !important;
+        }
+        
+        html:not(.dark) .from-charcoal-900 {
+            --tw-gradient-from: #ffffff var(--tw-gradient-from-position);
+            --tw-gradient-to: rgba(255, 255, 255, 0) var(--tw-gradient-to-position);
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col font-sans">
+    
+    <!-- Navbar -->
+    <nav class="glass-panel border-b border-gray-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex-shrink-0 flex items-center gap-3 group">
+                        <div class="w-10 h-10 rounded-lg bg-charcoal-700 flex items-center justify-center border border-safety-orange/30 group-hover:border-safety-orange transition-colors">
+                            <i class="fa-solid fa-road text-safety-orange text-xl"></i>
+                        </div>
+                        <span class="font-bold text-xl tracking-tight text-white">WGL-<span class="text-safety-orange">RoadScan</span></span>
+                    </a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="toggleTranslate()" class="text-gray-300 hover:text-white px-3 py-1.5 rounded-md text-sm font-medium transition-colors border border-gray-700 bg-charcoal-800 hover:bg-charcoal-700 flex items-center gap-2">
+                        <i class="fa-solid fa-language text-safety-orange text-lg"></i>
+                        <span id="langToggleLabel">తెలుగు</span>
+                    </button>
+                    <!-- Theme Toggle Button -->
+                    <button onclick="toggleTheme()" aria-label="Toggle Dark Mode" class="text-gray-300 hover:text-white px-3 py-1.5 rounded-md text-sm font-medium transition-colors border border-gray-700 bg-charcoal-800 hover:bg-charcoal-700 flex items-center justify-center">
+                        <i id="themeIcon" class="fa-solid fa-moon text-lg text-safety-orange"></i>
+                    </button>
+                    {% if session.get('role') %}
+                        {% if session.get('role') == 'admin' %}
+                        <a href="/admin" class="bg-safety-orange/10 text-safety-orange hover:bg-safety-orange hover:text-white px-4 py-2 rounded-md text-sm font-semibold transition-colors border border-safety-orange/30">Command Center</a>
+                        {% elif session.get('role') == 'worker' %}
+                        <a href="/worker" class="text-gray-300 hover:text-construction-yellow px-3 py-2 rounded-md text-sm font-medium transition-colors">Assigned Tasks</a>
+                        {% elif session.get('role') == 'citizen' %}
+                        <div class="hidden sm:flex items-center gap-2 mr-2 bg-charcoal-800/50 px-3 py-1.5 rounded-full border border-gray-700/50">
+                            <i class="fa-solid fa-user-circle text-blue-400 text-lg"></i>
+                            <span class="text-sm font-semibold text-gray-300">{{ session.get('citizen_email', '').split('@')[0] }}</span>
+                        </div>
+                        <a href="/report" class="text-gray-300 hover:text-blue-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">Submit Report</a>
+                        {% endif %}
+                        <a href="/logout" class="text-red-400 hover:text-red-300 px-3 py-2 rounded-md text-sm font-medium transition-colors"><i class="fa-solid fa-right-from-bracket mr-1"></i>Logout</a>
+                    {% else %}
+                        {% if request.path not in ['/report', '/login', '/public-login'] %}
+                        <a href="/public-login" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">Public Portal</a>
+                        <a href="/login" class="bg-charcoal-800 hover:bg-charcoal-700 text-gray-300 hover:text-white px-4 py-2 rounded-md text-sm font-semibold transition-colors border border-gray-700"><i class="fa-solid fa-lock mr-1"></i>Staff Login</a>
+                        {% elif request.path in ['/report', '/login', '/public-login'] %}
+                        <a href="/" class="text-gray-400 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors"><i class="fa-solid fa-house mr-1"></i>Govt. Home</a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-800 py-6 text-center text-sm text-gray-500">
+        <p>&copy; 2026 Greater Warangal Municipal Corporation (GWMC)</p>
+        <p class="mt-1">Powered by AI & KITS Warangal Community</p>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+
+    <!-- Google Translate Script for Bilingual Toggle -->
+    <div id="google_translate_element" style="display:none;"></div>
+    <script type="text/javascript">
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'te', autoDisplay: false}, 'google_translate_element');
+        }
+    </script>
+    <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+    <script>
+        let currentLang = 'en';
+        function toggleTranslate() {
+            const select = document.querySelector('.goog-te-combo');
+            if (!select) {
+                return; // Script not fully loaded yet
+            }
+            
+            if (currentLang === 'en') {
+                select.value = 'te';
+                currentLang = 'te';
+                document.getElementById('langToggleLabel').innerText = 'English';
+            } else {
+                // Resetting to original
+                select.value = 'en'; 
+                currentLang = 'en';
+                document.getElementById('langToggleLabel').innerText = 'తెలుగు';
+                
+                // Force reload if returning to English is stubborn on the free API
+                if(typeof change_lang === 'undefined') {
+                    // Quick clear via cookie destruction
+                    document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+                    document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=" + location.hostname;
+                    window.location.reload();
+                    return;
+                }
+            }
+            select.dispatchEvent(new Event('change'));
+        }
+        
+        // Force hide Google Translate's invasive top bar
+        const style = document.createElement('style');
+        style.innerHTML = 'body { top: 0 !important; position: relative !important; } .skiptranslate { display: none !important; } iframe.goog-te-banner-frame { display: none !important; }';
+        document.head.appendChild(style);
+
+        // Theme Toggle Script
+        function initThemeIcon() {
+            const icon = document.getElementById('themeIcon');
+            if (document.documentElement.classList.contains('dark')) {
+                icon.classList.replace('fa-moon', 'fa-sun');
+            } else {
+                icon.classList.replace('fa-sun', 'fa-moon');
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                icon.classList.replace('fa-sun', 'fa-moon');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                icon.classList.replace('fa-moon', 'fa-sun');
+            }
+        }
+        
+        // Password Visibility Toggle
+        function togglePasswordVisibility(button) {
+            const input = button.previousElementSibling;
+            const icon = button.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+        
+        // Initialize Icon on load
+        document.addEventListener('DOMContentLoaded', initThemeIcon);
+    </script>
+</body>
+</html>

@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WGL-RoadScan — System Workflow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:         #06091a;
+      --surface:    #0c1230;
+      --card:       #101830;
+      --border:     #1a2550;
+      --blue:       #4f8ef7;
+      --blue-glow:  rgba(79,142,247,0.3);
+      --amber:      #f5a623;
+      --amber-glow: rgba(245,166,35,0.25);
+      --green:      #2ed573;
+      --green-glow: rgba(46,213,115,0.25);
+      --purple:     #a855f7;
+      --purple-glow:rgba(168,85,247,0.25);
+      --cyan:       #06b6d4;
+      --cyan-glow:  rgba(6,182,212,0.25);
+      --red:        #f43f5e;
+      --red-glow:   rgba(244,63,94,0.2);
+      --text:       #e2e8f0;
+      --muted:      #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 36px 28px 60px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+    .badge-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 2px; text-transform: uppercase;
+      padding: 5px 14px; border-radius: 20px;
+    }
+    .badge-blue   { background: rgba(79,142,247,0.15);  border: 1px solid var(--blue);   color: var(--blue); }
+    .badge-green  { background: rgba(46,213,115,0.15);  border: 1px solid var(--green);  color: var(--green); }
+    .badge-amber  { background: rgba(245,166,35,0.15);  border: 1px solid var(--amber);  color: var(--amber); }
+    header h1 {
+      font-size: 2.8rem; font-weight: 900;
+      background: linear-gradient(120deg, #fff 30%, var(--blue) 70%, var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; margin-bottom: 10px;
+    }
+    header p { color: var(--muted); font-size: 1rem; }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex; justify-content: center; gap: 8px; margin-bottom: 40px;
+    }
+    .tab {
+      padding: 9px 22px; border-radius: 30px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--muted);
+      transition: all 0.2s;
+    }
+    .tab.active { border-color: var(--blue); color: var(--blue); background: rgba(79,142,247,0.1); }
+    .tab:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+
+    /* ── WORKFLOW PANEL ── */
+    .workflow-panel { display: none; }
+    .workflow-panel.active { display: block; }
+
+    /* ── TITLE STRIP ── */
+    .flow-title {
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 24px;
+      margin-bottom: 36px;
+      font-size: 1rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+
+    /* ── MAIN TIMELINE ── */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* ── STEP CARD ── */
+    .step {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 20px;
+      width: 100%;
+      transition: transform 0.2s;
+    }
+    .step:hover { transform: translateX(4px); }
+
+    .step-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .step-num {
+      width: 54px; height: 54px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; font-weight: 900;
+      border: 2.5px solid;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .step-line {
+      width: 2px;
+      flex: 1;
+      min-height: 32px;
+      margin: 4px 0;
+    }
+
+    /* Colour themes per step actor */
+    .citizen  .step-num { border-color: var(--blue);   background: rgba(79,142,247,0.15);  color: var(--blue); }
+    .citizen  .step-line{ background: linear-gradient(var(--blue), var(--blue-glow)); }
+    .system   .step-num { border-color: var(--purple); background: rgba(168,85,247,0.15); color: var(--purple); }
+    .system   .step-line{ background: linear-gradient(var(--purple), var(--purple-glow)); }
+    .admin    .step-num { border-color: var(--amber);  background: rgba(245,166,35,0.15);  color: var(--amber); }
+    .admin    .step-line{ background: linear-gradient(var(--amber), var(--amber-glow)); }
+    .dispatch .step-num { border-color: var(--cyan);   background: rgba(6,182,212,0.15);   color: var(--cyan); }
+    .dispatch .step-line{ background: linear-gradient(var(--cyan), var(--cyan-glow)); }
+    .worker   .step-num { border-color: var(--green);  background: rgba(46,213,115,0.15);  color: var(--green); }
+    .worker   .step-line{ background: linear-gradient(var(--green), var(--green-glow)); }
+    .resolved .step-num { border-color: var(--green);  background: rgba(46,213,115,0.2);   color: var(--green); font-size:1.6rem; }
+    .resolved .step-line{ display:none; }
+
+    .step-card {
+      border-radius: 14px;
+      padding: 18px 22px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .step-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 4px; height: 100%;
+      border-radius: 4px 0 0 4px;
+    }
+    .citizen  .step-card::before { background: var(--blue); }
+    .system   .step-card::before { background: var(--purple); }
+    .admin    .step-card::before { background: var(--amber); }
+    .dispatch .step-card::before { background: var(--cyan); }
+    .worker   .step-card::before { background: var(--green); }
+    .resolved .step-card::before { background: var(--green); }
+
+    .step-card .actor-tag {
+      display: inline-block; font-size: 9px; font-weight: 800;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      padding: 3px 9px; border-radius: 20px; margin-bottom: 8px;
+    }
+    .citizen  .actor-tag { background: var(--blue-glow);   color: var(--blue);   border: 1px solid var(--blue); }
+    .system   .actor-tag { background: var(--purple-glow); color: var(--purple); border: 1px solid var(--purple); }
+    .admin    .actor-tag { background: var(--amber-glow);  color: var(--amber);  border: 1px solid var(--amber); }
+    .dispatch .actor-tag { background: var(--cyan-glow);   color: var(--cyan);   border: 1px solid var(--cyan); }
+    .worker   .actor-tag { background: var(--green-glow);  color: var(--green);  border: 1px solid var(--green); }
+    .resolved .actor-tag { background: var(--green-glow);  color: var(--green);  border: 1px solid var(--green); }
+
+    .step-card h3 {
+      font-size: 1rem; font-weight: 700; margin-bottom: 6px;
+    }
+    .citizen  .step-card h3 { color: var(--blue); }
+    .system   .step-card h3 { color: var(--purple); }
+    .admin    .step-card h3 { color: var(--amber); }
+    .dispatch .step-card h3 { color: var(--cyan); }
+    .worker   .step-card h3 { color: var(--green); }
+    .resolved .step-card h3 { color: var(--green); font-size: 1.05rem; }
+
+    .step-card p {
+      font-size: 0.83rem; color: var(--muted); line-height: 1.6;
+    }
+    .step-card .pills {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+    }
+    .pill {
+      font-size: 10px; font-weight: 600; padding: 3px 9px;
+      border-radius: 6px; background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    }
+
+    /* ── DECISION DIAMOND ── */
+    .decision-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      width: 100%; margin-bottom: 8px;
+    }
+    .decision-line-top {
+      width: 2px; height: 24px;
+      background: linear-gradient(var(--purple), var(--purple));
+    }
+    .diamond-box {
+      background: linear-gradient(135deg, rgba(168,85,247,0.2), var(--card));
+      border: 2px solid var(--purple);
+      border-radius: 12px;
+      padding: 14px 28px;
+      text-align: center;
+      box-shadow: 0 0 24px var(--purple-glow);
+    }
+    .diamond-box .diamond-label {
+      font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--purple); font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .diamond-box p { font-size: 0.85rem; font-weight: 700; color: #fff; }
+    .decision-branches {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 40px; width: 100%; margin-top: 16px;
+    }
+    .branch {
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .branch-label {
+      font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+      padding: 4px 12px; border-radius: 20px; margin-bottom: 10px;
+    }
+    .branch-yes .branch-label { background: rgba(46,213,115,0.15); color: var(--green); border: 1px solid var(--green); }
+    .branch-no  .branch-label { background: rgba(244,63,94,0.15);  color: var(--red);   border: 1px solid var(--red); }
+    .branch-card {
+      border-radius: 12px; padding: 14px 18px;
+      border: 1.5px solid; text-align: center; width: 100%;
+      font-size: 0.82rem;
+    }
+    .branch-yes .branch-card { border-color: var(--green); background: rgba(46,213,115,0.08); color: var(--green); font-weight: 600; }
+    .branch-no  .branch-card { border-color: var(--red);   background: rgba(244,63,94,0.08);  color: var(--red);   font-weight: 600; }
+
+    /* ── NOTIFICATION PAIR ── */
+    .notif-pair {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 14px; margin-top: 10px;
+    }
+    .notif-box {
+      border-radius: 10px; padding: 12px 14px;
+      border: 1px solid; display: flex; align-items: center; gap: 10px;
+    }
+    .notif-box.email { border-color: var(--cyan);  background: rgba(6,182,212,0.08); }
+    .notif-box.wa    { border-color: var(--green); background: rgba(46,213,115,0.08); }
+    .notif-box .notif-icon { font-size: 1.3rem; }
+    .notif-box .notif-text { font-size: 0.75rem; }
+    .notif-box.email .notif-text { color: var(--cyan); }
+    .notif-box.wa    .notif-text { color: var(--green); }
+    .notif-title { font-weight: 700; font-size: 0.78rem; }
+
+    /* ── OVERALL FLOW (horizontal swimlane) ── */
+    .swimlane-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow-x: auto;
+    }
+    .swimlane {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 0;
+      min-width: 700px;
+    }
+    .swim-label {
+      display: flex; align-items: center; justify-content: flex-end;
+      padding-right: 18px;
+      font-size: 0.78rem; font-weight: 700;
+      text-align: right;
+      border-right: 2px solid var(--border);
+    }
+    .swim-row {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .swim-label.citizen { color: var(--blue); }
+    .swim-label.system  { color: var(--purple); }
+    .swim-label.admin   { color: var(--amber); }
+    .swim-label.worker  { color: var(--green); }
+
+    .swim-steps {
+      display: flex; align-items: center; gap: 0;
+    }
+    .swim-step {
+      display: flex; align-items: center; gap: 0;
+      flex-shrink: 0;
+    }
+    .swim-box {
+      border-radius: 8px; padding: 8px 14px;
+      border: 1.5px solid; font-size: 0.75rem; font-weight: 600;
+      text-align: center; white-space: nowrap;
+    }
+    .swim-arrow {
+      font-size: 1rem; padding: 0 6px; color: var(--muted);
+    }
+    .sb-citizen { border-color: var(--blue);   background: rgba(79,142,247,0.1); color: var(--blue); }
+    .sb-system  { border-color: var(--purple); background: rgba(168,85,247,0.1); color: var(--purple); }
+    .sb-admin   { border-color: var(--amber);  background: rgba(245,166,35,0.1); color: var(--amber); }
+    .sb-worker  { border-color: var(--green);  background: rgba(46,213,115,0.1); color: var(--green); }
+    .sb-notif   { border-color: var(--cyan);   background: rgba(6,182,212,0.1);  color: var(--cyan); }
+
+    /* ── LEGEND ── */
+    .legend {
+      display: flex; justify-content: center; gap: 24px; flex-wrap: wrap;
+      margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--border);
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    @media (max-width: 700px) {
+      header h1 { font-size: 1.8rem; }
+      .step { grid-template-columns: 56px 1fr; }
+      .decision-branches, .notif-pair { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="badge-row">
+    <span class="badge badge-blue">👤 Citizen Reporting</span>
+    <span class="badge badge-amber">🛡️ Admin Workflow</span>
+    <span class="badge badge-green">🔧 Field Worker</span>
+  </div>
+  <h1>WGL-RoadScan Workflow</h1>
+  <p>End-to-end process flow — from pothole spotted to road repaired</p>
+</header>
+
+<!-- ═══ TABS ═══ -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('main')">📋 Full Step-by-Step Flow</div>
+  <div class="tab" onclick="switchTab('swimlane')">🏊 Swimlane View</div>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<!--        TAB 1 — FULL STEP-BY-STEP       -->
+<!-- ═══════════════════════════════════════ -->
+<div id="tab-main" class="workflow-panel active">
+  <div class="flow-title">
+    <span>🗺️</span>
+    <span>Complete User Journey: Report → Analyze → Prioritize → Assign → Notify → Fix → Confirm</span>
+  </div>
+
+  <div class="timeline">
+
+    <!-- STEP 1 -->
+    <div class="step citizen">
+      <div class="step-left">
+        <div class="step-num">1</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">👤 Citizen</div>
+        <h3>Citizen Spots Pothole & Signs Up</h3>
+        <p>A Warangal resident notices a damaged road. They visit the WGL-RoadScan portal, register their account with email + password (securely hashed via Werkzeug), and log in.</p>
+        <div class="pills">
+          <span class="pill">📧 Email Registration</span>
+          <span class="pill">🔐 Password Hashing (Werkzeug)</span>
+          <span class="pill">🍪 Session Token Created</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step citizen">
+      <div class="step-left">
+        <div class="step-num">2</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">👤 Citizen</div>
+        <h3>Photo Upload & Issue Report</h3>
+        <p>The citizen uploads a photo of the pothole via the Report page. They select the location from a list of known Warangal roads. The file is saved securely to <strong>static/uploads/</strong> with a timestamped filename.</p>
+        <div class="pills">
+          <span class="pill">📸 Photo Upload (POST /upload)</span>
+          <span class="pill">📌 Location Selection</span>
+          <span class="pill">💾 Saved to static/uploads/</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step system">
+      <div class="step-left">
+        <div class="step-num">🧠</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">🤖 AI System</div>
+        <h3>CNN Binary Image Classification</h3>
+        <p>The AI engine processes the uploaded image through a simulated Convolutional Neural Network pipeline:</p>
+        <div class="pills">
+          <span class="pill">📐 Resize to 224×224×3</span>
+          <span class="pill">🔲 Conv2D + MaxPool (edges)</span>
+          <span class="pill">🎨 Conv2D + MaxPool (textures)</span>
+          <span class="pill">📊 Dense + Softmax (probabilities)</span>
+        </div>
+        <p style="margin-top:10px;">Output: <strong>Is Pothole? Yes/No</strong> · Confidence % · Severity (Low/Medium/High) · Count</p>
+      </div>
+    </div>
+
+    <!-- DECISION -->
+    <div class="decision-wrap">
+      <div class="decision-line-top"></div>
+      <div class="diamond-box">
+        <div class="diamond-label">🔀 Decision Point</div>
+        <p>Is a pothole detected?</p>
+      </div>
+      <div class="decision-branches">
+        <div class="branch branch-no">
+          <div class="branch-label">❌ No Pothole</div>
+          <div class="branch-card">Report dismissed. Citizen told no damage found. Ticket not created.</div>
+        </div>
+        <div class="branch branch-yes">
+          <div class="branch-label">✅ Pothole Found</div>
+          <div class="branch-card">Ticket ID generated (e.g. WGL-4821). Confidence & severity stored in DB. Flow continues →</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step system" style="margin-top:20px;">
+      <div class="step-left">
+        <div class="step-num">📊</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">⚙️ Priority Engine</div>
+        <h3>Smart Priority Score Calculation</h3>
+        <p>The system calculates a Priority Score to ensure the most dangerous potholes on the busiest roads are fixed first:</p>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; margin:12px 0; text-align:center;">
+          <div style="font-size:0.9rem; font-weight:700; color:var(--amber); margin-bottom:8px;">Priority Score Formula</div>
+          <div style="font-size:1rem; font-weight:800; color:#fff; letter-spacing:1px;">Score = AI Confidence × Traffic Density Factor</div>
+          <div style="font-size:0.76rem; color:var(--muted); margin-top:8px;">Example: 96.3% × 1.8 (Mulugu Road / NH-163) = <span style="color:var(--amber);font-weight:700;">173.3 (HIGH)</span></div>
+        </div>
+        <div class="pills">
+          <span class="pill">Mulugu Rd: 1.8×</span>
+          <span class="pill">KITS Gate: 1.2×</span>
+          <span class="pill">Ashoka Colony: 0.5×</span>
+          <span class="pill">Hanamkonda Bus Stand: 1.6×</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step system">
+      <div class="step-left">
+        <div class="step-num">🗄️</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">💾 Database</div>
+        <h3>Report Saved to Database</h3>
+        <p>A new record is created in the <strong>reports</strong> table in SQLite with all metadata: ticket ID, image path, location, severity, AI confidence, priority score, citizen email, and status set to "Pending".</p>
+        <div class="pills">
+          <span class="pill">ticket_id: WGL-XXXX</span>
+          <span class="pill">status: Pending</span>
+          <span class="pill">assigned_worker: Unassigned</span>
+          <span class="pill">priority_score: calculated</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 6 -->
+    <div class="step admin">
+      <div class="step-left">
+        <div class="step-num">6</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">🛡️ Admin (GWMC)</div>
+        <h3>Admin Reviews Command Center</h3>
+        <p>The GWMC administrator logs into the Command Center dashboard. They see real-time KPI tiles (total reports, high-severity, pending, repaired), and a table of all reports sorted by Priority Score descending. A visual hotspot map highlights high-risk zones.</p>
+        <div class="pills">
+          <span class="pill">📈 Analytics KPIs</span>
+          <span class="pill">🗺️ Hotspot Heatmap</span>
+          <span class="pill">📋 Sorted by Priority Score</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 7 -->
+    <div class="step admin">
+      <div class="step-left">
+        <div class="step-num">7</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">🛡️ Admin (GWMC)</div>
+        <h3>Admin Assigns Task to Field Worker</h3>
+        <p>The admin selects a field worker from the roster (pulled from the <strong>field_workers</strong> DB table) and clicks "Assign." The admin can also add new workers directly from the Command Center using a form.</p>
+        <div class="pills">
+          <span class="pill">POST /admin/assign/&lt;ticket_id&gt;</span>
+          <span class="pill">Reports DB updated</span>
+          <span class="pill">Trigger dispatcher</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 8 -->
+    <div class="step dispatch">
+      <div class="step-left">
+        <div class="step-num">📡</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">📡 Notification Dispatcher</div>
+        <h3>Dual-Channel Alert Sent to Field Worker</h3>
+        <p>The system automatically fires a dual-channel notification to the assigned worker with full task details:</p>
+        <div class="notif-pair">
+          <div class="notif-box email">
+            <div class="notif-icon">📧</div>
+            <div class="notif-text">
+              <div class="notif-title">Email via SMTP</div>
+              Gmail / smtp.gmail.com:587<br>Task ID, Location, Severity
+            </div>
+          </div>
+          <div class="notif-box wa">
+            <div class="notif-icon">💬</div>
+            <div class="notif-text">
+              <div class="notif-title">WhatsApp Business</div>
+              Twilio API (simulated)<br>"GWMC ALERT: New job assigned!"
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 9 -->
+    <div class="step worker">
+      <div class="step-left">
+        <div class="step-num">9</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">🔧 Field Worker</div>
+        <h3>Worker Logs In & Views Tasks</h3>
+        <p>The field worker logs in with their username/password. They see only <strong>their assigned tasks</strong>, sorted by priority. The portal shows location, severity, and the original damage photo to help them identify the site.</p>
+        <div class="pills">
+          <span class="pill">GET /worker</span>
+          <span class="pill">Auth via field_workers table</span>
+          <span class="pill">Filtered by worker name</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 10 -->
+    <div class="step worker">
+      <div class="step-left">
+        <div class="step-num">10</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">🔧 Field Worker</div>
+        <h3>Road Repaired → Upload Proof Photo</h3>
+        <p>The worker travels to the location, performs the repair, and uploads a "proof photo" of the fixed road through their mobile portal. They click "Mark as Fixed" to submit the evidence.</p>
+        <div class="pills">
+          <span class="pill">POST /worker/fix/&lt;ticket_id&gt;</span>
+          <span class="pill">Proof photo saved</span>
+          <span class="pill">Status → "Fixed"</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 11 — CLOSE LOOP -->
+    <div class="step dispatch">
+      <div class="step-left">
+        <div class="step-num">📡</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">📡 Notification Dispatcher</div>
+        <h3>Citizen Notified — Loop Closed!</h3>
+        <p>The system fires a second round of dual-channel notifications back to the citizen who originally reported the issue. They are thanked for their contribution and told the road has been fixed.</p>
+        <div class="notif-pair">
+          <div class="notif-box email">
+            <div class="notif-icon">📧</div>
+            <div class="notif-text">
+              <div class="notif-title">Email to Citizen</div>
+              "Great News from GWMC!"<br>Ticket confirmed resolved
+            </div>
+          </div>
+          <div class="notif-box wa">
+            <div class="notif-icon">💬</div>
+            <div class="notif-text">
+              <div class="notif-title">WhatsApp to Citizen</div>
+              "The pothole you reported<br>has been FIXED! 😊"
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 12 — RESOLVED -->
+    <div class="step resolved">
+      <div class="step-left">
+        <div class="step-num">✅</div>
+      </div>
+      <div class="step-card">
+        <div class="actor-tag">✅ Resolved</div>
+        <h3>Ticket Closed — Road Repaired!</h3>
+        <p>The ticket status is permanently set to <strong>"Fixed"</strong> in the database. The proof photo is stored. The admin can view it in the Command Center. The cycle is complete — Warangal's roads are safer!</p>
+        <div class="pills">
+          <span class="pill">status: Fixed</span>
+          <span class="pill">proof_image_path: stored</span>
+          <span class="pill">reported_by: notified</span>
+          <span class="pill">🎉 Mission Complete</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /timeline -->
+</div><!-- /tab-main -->
+
+
+<!-- ═══════════════════════════════════════ -->
+<!--        TAB 2 — SWIMLANE VIEW           -->
+<!-- ═══════════════════════════════════════ -->
+<div id="tab-swimlane" class="workflow-panel">
+  <div class="flow-title">
+    <span>🏊</span><span>Swimlane Diagram — Who does what, when</span>
+  </div>
+  <div class="swimlane-container">
+    <div style="overflow-x:auto; padding-bottom: 16px;">
+      <table style="border-collapse:collapse; width:100%; min-width:900px;">
+        <thead>
+          <tr>
+            <th style="width:130px; border-right:2px solid var(--border); padding:10px 14px; color:var(--muted); font-size:0.82rem; text-align:right; background:var(--surface);">Actor</th>
+            <th style="padding:10px 18px; color:var(--muted); font-size:0.82rem; text-align:left; background:var(--surface);">Actions &amp; Flow</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- CITIZEN ROW -->
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="border-right:2px solid var(--border); padding:20px 14px; text-align:right; vertical-align:middle;">
+              <div style="font-size:1.5rem;">👤</div>
+              <div style="font-size:0.8rem; font-weight:700; color:var(--blue);">Citizen</div>
+            </td>
+            <td style="padding:20px 18px;">
+              <div class="swim-steps">
+                <div class="swim-step"><div class="swim-box sb-citizen">Sign Up / Login</div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-citizen">Upload Photo</div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-citizen">Select Location</div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div style="width:220px;"></div><span></span></div>
+                <div class="swim-step"><div style="width:180px;"></div><span></span></div>
+                <div class="swim-step"><div style="width:140px;"></div><span></span></div>
+                <div class="swim-step"><div class="swim-box sb-citizen">Receives Fix Notification 🎉</div></div>
+              </div>
+            </td>
+          </tr>
+          <!-- AI SYSTEM ROW -->
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="border-right:2px solid var(--border); padding:20px 14px; text-align:right; vertical-align:middle;">
+              <div style="font-size:1.5rem;">🧠</div>
+              <div style="font-size:0.8rem; font-weight:700; color:var(--purple);">AI System</div>
+            </td>
+            <td style="padding:20px 18px;">
+              <div class="swim-steps">
+                <div class="swim-step"><div style="width:120px;"></div><span></span></div>
+                <div class="swim-step"><div style="width:120px;"></div><span></span></div>
+                <div class="swim-step"><div style="width:100px;"></div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-system">CNN Analysis</div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-system">Priority Score</div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-system">DB Write</div></div>
+              </div>
+            </td>
+          </tr>
+          <!-- ADMIN ROW -->
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="border-right:2px solid var(--border); padding:20px 14px; text-align:right; vertical-align:middle;">
+              <div style="font-size:1.5rem;">🛡️</div>
+              <div style="font-size:0.8rem; font-weight:700; color:var(--amber);">Admin</div>
+            </td>
+            <td style="padding:20px 18px;">
+              <div class="swim-steps">
+                <div class="swim-step"><div style="width:120px;"></div><span></span></div>
+                <div class="swim-step"><div style="width:120px;"></div><span></span></div>
+                <div class="swim-step"><div style="width:100px;"></div><span></span></div>
+                <div class="swim-step"><div style="width:130px;"></div><span></span></div>
+                <div class="swim-step"><div style="width:100px;"></div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-admin">Review Dashboard</div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-admin">Assign Worker</div></div>
+              </div>
+            </td>
+          </tr>
+          <!-- DISPATCHER ROW -->
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="border-right:2px solid var(--border); padding:20px 14px; text-align:right; vertical-align:middle;">
+              <div style="font-size:1.5rem;">📡</div>
+              <div style="font-size:0.8rem; font-weight:700; color:var(--cyan);">Dispatcher</div>
+            </td>
+            <td style="padding:20px 18px;">
+              <div class="swim-steps">
+                <div class="swim-step"><div style="width:600px;"></div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-notif">Email + WhatsApp → Worker</div><span class="swim-arrow">→→</span></div>
+                <div class="swim-step"><div style="width:80px;"></div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-notif">Email + WhatsApp → Citizen</div></div>
+              </div>
+            </td>
+          </tr>
+          <!-- WORKER ROW -->
+          <tr>
+            <td style="border-right:2px solid var(--border); padding:20px 14px; text-align:right; vertical-align:middle;">
+              <div style="font-size:1.5rem;">🔧</div>
+              <div style="font-size:0.8rem; font-weight:700; color:var(--green);">Field Worker</div>
+            </td>
+            <td style="padding:20px 18px;">
+              <div class="swim-steps">
+                <div class="swim-step"><div style="width:680px;"></div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-worker">Receives Alert</div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-worker">Fix Road</div><span class="swim-arrow">→</span></div>
+                <div class="swim-step"><div class="swim-box sb-worker">Upload Proof ✅</div></div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SUMMARY METRICS -->
+  <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; max-width:900px; margin:40px auto 0;">
+    <div style="background:var(--card); border:1.5px solid var(--blue); border-radius:12px; padding:20px; text-align:center;">
+      <div style="font-size:2rem; font-weight:900; color:var(--blue);">3</div>
+      <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">User Roles</div>
+    </div>
+    <div style="background:var(--card); border:1.5px solid var(--purple); border-radius:12px; padding:20px; text-align:center;">
+      <div style="font-size:2rem; font-weight:900; color:var(--purple);">12</div>
+      <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Workflow Steps</div>
+    </div>
+    <div style="background:var(--card); border:1.5px solid var(--cyan); border-radius:12px; padding:20px; text-align:center;">
+      <div style="font-size:2rem; font-weight:900; color:var(--cyan);">2</div>
+      <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Notification Channels</div>
+    </div>
+    <div style="background:var(--card); border:1.5px solid var(--green); border-radius:12px; padding:20px; text-align:center;">
+      <div style="font-size:2rem; font-weight:900; color:var(--green);">100%</div>
+      <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Loop Closed</div>
+    </div>
+  </div>
+</div><!-- /tab-swimlane -->
+
+<!-- ── LEGEND ── -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--blue);"></div>Citizen Actions</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--purple);"></div>AI System</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--amber);"></div>Admin / GWMC</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--cyan);"></div>Notification Dispatcher</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div>Field Worker</div>
+</div>
+
+<script>
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', ['main','swimlane'][i] === name);
+    });
+    document.querySelectorAll('.workflow-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+  }
+</script>
+</body>
+</html>

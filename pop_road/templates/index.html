@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex flex-col items-center justify-center py-12 lg:py-20">
+    
+    <!-- Hero Section -->
+    <div class="text-center mb-16 max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-safety-orange/10 border border-safety-orange/20 text-safety-orange text-sm font-medium mb-6">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-safety-orange opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-safety-orange"></span>
+            </span>
+            Live in Warangal
+        </div>
+        <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
+            Smart Infrastructure for <br/>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-safety-orange to-construction-yellow">Warangal City</span>
+        </h1>
+        <p class="text-lg text-gray-400 mb-8 max-w-2xl mx-auto leading-relaxed">
+            Help GWMC keep our roads safe. Report potholes or infrastructure damage instantly using AI damage recognition.
+        </p>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="w-full max-w-2xl relative">
+        <!-- Main Upload Card -->
+        <div id="uploadCard" class="glass-panel rounded-2xl p-8 border-dashed border-2 border-gray-600 hover:border-safety-orange transition-all duration-300 relative overflow-hidden group">
+            
+            <form id="uploadForm" class="flex flex-col items-center justify-center text-center space-y-6" enctype="multipart/form-data">
+                <div class="w-20 h-20 rounded-full bg-charcoal-700 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 group-hover:text-safety-orange transition-colors"></i>
+                </div>
+                
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-2">Report a Pothole</h3>
+                    <p class="text-gray-400 text-sm">Drag and drop a photo, or click to browse.</p>
+                </div>
+
+                <label class="cursor-pointer relative overflow-hidden group/btn bg-white text-charcoal-900 font-semibold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all w-full sm:w-auto">
+                    <span class="relative z-10">Select Image</span>
+                    <input type="file" id="fileInput" name="file" accept="image/*" class="hidden" />
+                    <div class="absolute inset-0 bg-gray-200 transform scale-x-0 origin-left group-hover/btn:scale-x-100 transition-transform duration-300 ease-out"></div>
+                </label>
+                <p class="text-xs text-gray-500 mt-4">JPG, PNG up to 16MB. Image will be processed by CNN Classifier.</p>
+            </form>
+        </div>
+
+        <!-- Scanning Overlay (Hidden initially) -->
+        <div id="scanningOverlay" class="hidden absolute inset-0 glass-panel rounded-2xl flex flex-col items-center justify-center z-20 backdrop-blur-md">
+            <!-- Scanning Animation -->
+            <div class="relative w-48 h-48 border-2 border-safety-orange/30 rounded-xl overflow-hidden mb-6 bg-charcoal-800">
+                <img id="previewImage" src="" class="absolute inset-0 w-full h-full object-cover opacity-50 grayscale" />
+                <div class="absolute inset-x-0 h-1 bg-safety-orange animate-scanline shadow-[0_0_15px_#FF8C00]"></div>
+            </div>
+            
+            <h3 class="text-xl font-bold text-white mb-2 ml-2 tracking-wide flex items-center gap-3" data-i18n="analyzing">
+                <i class="fa-solid fa-microchip text-safety-orange animate-pulse"></i> Running CNN Convolutional Layers...
+            </h3>
+            <p class="text-gray-400 text-sm">Extracting spatial features & max-pooling...</p>
+        </div>
+
+        <!-- Success Result (Hidden initially) -->
+        <div id="resultOverlay" class="hidden absolute inset-0 glass-panel border border-green-500/30 rounded-2xl p-8 flex flex-col items-center justify-center z-30 transition-all">
+            <div class="w-20 h-20 rounded-full bg-green-500/20 text-green-400 flex items-center justify-center text-4xl mb-6 shadow-[0_0_30px_rgba(34,197,94,0.3)] animate-bounce">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-2">Pothole Detected</h3>
+            <p class="text-gray-300 text-center mb-6">Thank you for reporting. Our field crew has been notified.</p>
+            
+            <div class="w-full bg-charcoal-800 rounded-lg p-5 border border-gray-700 list-none text-sm text-gray-300 mb-6 font-mono space-y-2">
+                <div class="flex justify-between border-b border-gray-700 pb-2">
+                    <span class="text-gray-500">Ticket ID:</span>
+                    <span id="ticketId" class="text-safety-orange font-bold font-sans">#---</span>
+                </div>
+                <div class="flex justify-between border-b border-gray-700 pb-2 pt-2">
+                    <span class="text-gray-500">Classification Result:</span>
+                    <span id="severityLevel" class="text-white">---</span>
+                </div>
+                <div class="flex justify-between pt-2">
+                    <span class="text-gray-500">AI Confidence:</span>
+                    <span id="confidenceLevel" class="text-construction-yellow">---</span>
+                </div>
+            </div>
+            
+            <button onclick="resetUpload()" class="text-sm text-gray-400 hover:text-white underline underline-offset-4 transition-colors">
+                Report another issue
+            </button>
+        </div>
+        
+    </div>
+    
+    <!-- User Reports Section -->
+    {% if user_reports %}
+    <div class="w-full max-w-4xl mt-20 pb-12">
+        <h2 class="text-2xl font-bold text-white mb-6 border-b border-gray-800 pb-3 flex items-center"><i class="fa-solid fa-clock-rotate-left text-blue-400 mr-3"></i> Your Submitted Reports</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {% for report in user_reports %}
+            <div class="glass-panel rounded-xl p-6 border border-gray-800 flex flex-col relative overflow-hidden group hover:border-gray-600 transition-colors shadow-lg">
+                <!-- Status specific glow -->
+                {% if report['status'] == 'Fixed' %}
+                <div class="absolute -right-6 -top-6 w-20 h-20 bg-green-500/10 rounded-full blur-xl group-hover:bg-green-500/20 transition-colors"></div>
+                {% else %}
+                <div class="absolute -right-6 -top-6 w-20 h-20 bg-safety-orange/10 rounded-full blur-xl group-hover:bg-safety-orange/20 transition-colors"></div>
+                {% endif %}
+                
+                <div class="flex flex-col sm:flex-row gap-4 mb-3">
+                    <div class="w-full sm:w-28 h-28 rounded-lg overflow-hidden shrink-0 border border-gray-700 bg-charcoal-900 shadow-md">
+                        <img src="{{ url_for('static', filename=report['image_path']) }}" class="w-full h-full object-cover mix-blend-luminosity opacity-90 hover:mix-blend-normal hover:opacity-100 transition-all cursor-pointer" alt="Ticket Photo">
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-gray-400 bg-charcoal-900 border border-gray-700 px-2 py-1 rounded shadow-inner">{{ report['ticket_id'] }}</span>
+                            {% if report['status'] == 'Fixed' %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-bold bg-green-500/10 text-green-500 border border-green-500/30 uppercase tracking-widest shadow-[0_0_10px_rgba(34,197,94,0.1)]"><i class="fa-solid fa-check"></i> Fixed</span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-bold bg-safety-orange/10 text-safety-orange border border-safety-orange/30 uppercase tracking-widest shadow-[0_0_10px_rgba(255,140,0,0.1)]"><i class="fa-solid fa-clock"></i> Pending</span>
+                            {% endif %}
+                        </div>
+                        <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-map-pin text-gray-500 mr-2"></i>{{ report['location'] }}</h3>
+                    </div>
+                </div>
+                
+                <div class="mt-auto pt-4 border-t border-gray-800/60 flex justify-between items-center text-xs">
+                    <span class="text-gray-400">Severity: 
+                        <span class="{% if report['severity'] == 'High' %}text-red-400{% elif report['severity'] == 'Medium' %}text-safety-orange{% else %}text-blue-400{% endif %} font-bold tracking-wide">{{ report['severity'] }}</span>
+                    </span>
+                    <span class="text-gray-500 font-medium bg-charcoal-800 px-2 py-1 rounded-md"><i class="fa-regular fa-calendar mr-1"></i>{{ report['timestamp'].split(' ')[0] if report['timestamp'] else 'Recent' }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const uploadForm = document.getElementById('uploadForm');
+    const uploadCard = document.getElementById('uploadCard');
+    const scanningOverlay = document.getElementById('scanningOverlay');
+    const resultOverlay = document.getElementById('resultOverlay');
+    const previewImage = document.getElementById('previewImage');
+    
+    // Drag & drop logic
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        uploadCard.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        uploadCard.addEventListener(eventName, () => {
+            uploadCard.classList.add('border-safety-orange', 'bg-charcoal-800/50');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        uploadCard.addEventListener(eventName, () => {
+            uploadCard.classList.remove('border-safety-orange', 'bg-charcoal-800/50');
+        });
+    });
+
+    uploadCard.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if(files.length > 0) {
+            handleUpload(files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if(e.target.files.length > 0) {
+            handleUpload(e.target.files[0]);
+        }
+    });
+
+    function handleUpload(file) {
+        // Show preview
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImage.src = e.target.result;
+        }
+        reader.readAsDataURL(file);
+
+        // UI transitions
+        uploadForm.classList.add('opacity-0', 'pointer-events-none');
+        scanningOverlay.classList.remove('hidden');
+        
+        // Prepare Form Data
+        const formData = new FormData();
+        formData.append('file', file);
+
+        // Upload Request
+        fetch('/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.success) {
+                setTimeout(() => {
+                    scanningOverlay.classList.add('hidden');
+                    resultOverlay.classList.remove('hidden');
+                    
+                    // Populate data
+                    document.getElementById('ticketId').innerText = data.ticket_id;
+                    
+                    let sevClass = '';
+                    if(data.results.severity === 'High') sevClass = 'text-red-500 font-bold animate-pulse';
+                    else if(data.results.severity === 'Medium') sevClass = 'text-safety-orange font-bold';
+                    else sevClass = 'text-green-400';
+                    
+                    document.getElementById('severityLevel').innerHTML = `<span class="${sevClass} mr-2">Status: ${data.results.is_pothole ? 'Pothole Detected' : 'Clear Road'}</span> <span class="text-xs text-gray-500 hidden sm:inline">(${data.results.severity} Severity)</span>`;
+                    document.getElementById('confidenceLevel').innerText = `${data.results.confidence}%`;
+                    
+                }, 1000); // extra artificial delay for cool factor
+            } else {
+                alert("Upload failed: " + data.error);
+                resetUpload();
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert("Error connecting to server.");
+            resetUpload();
+        });
+    }
+
+    function resetUpload() {
+        resultOverlay.classList.add('hidden');
+        scanningOverlay.classList.add('hidden');
+        uploadForm.classList.remove('opacity-0', 'pointer-events-none');
+        fileInput.value = '';
+    }
+</script>
+{% endblock %}

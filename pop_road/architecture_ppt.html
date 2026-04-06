@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>WGL-RoadScan Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #060b1f;
+    color: #e2e8f0;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 28px 16px;
+  }
+
+  /* ── HEADER ── */
+  .hdr {
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .hdr h1 {
+    font-size: 1.45rem; font-weight: 900;
+    background: linear-gradient(120deg, #fff 40%, #4f8ef7 80%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .hdr p { font-size: 0.7rem; color: #64748b; margin-top: 2px; }
+
+  /* ── LAYER LABEL ── */
+  .lbl {
+    font-size: 0.6rem; font-weight: 800; letter-spacing: 2px;
+    text-transform: uppercase; color: #334155;
+    margin-bottom: 5px; padding-left: 2px;
+  }
+
+  /* ══════════════════════════════ */
+  /*   ROW 1 — USER LAYER          */
+  /* ══════════════════════════════ */
+  .user-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px; margin-bottom: 0;
+  }
+  .user-card {
+    border-radius: 10px; padding: 10px 14px;
+    border: 1.5px solid; display: flex; align-items: center; gap: 12px;
+  }
+  .user-card.c { border-color: #4f8ef7; background: rgba(79,142,247,0.1); box-shadow: 0 0 16px rgba(79,142,247,0.2); }
+  .user-card.a { border-color: #f5a623; background: rgba(245,166,35,0.1);  box-shadow: 0 0 16px rgba(245,166,35,0.2); }
+  .user-card.w { border-color: #2ed573; background: rgba(46,213,115,0.1);  box-shadow: 0 0 16px rgba(46,213,115,0.2); }
+  .u-icon { font-size: 1.6rem; }
+  .u-name { font-size: 0.82rem; font-weight: 800; }
+  .u-sub  { font-size: 0.65rem; color: #64748b; margin-top: 1px; }
+  .c .u-name { color: #4f8ef7; }
+  .a .u-name { color: #f5a623; }
+  .w .u-name { color: #2ed573; }
+
+  /* ══════════════════════════════ */
+  /*   ARROW ROW                   */
+  /* ══════════════════════════════ */
+  .arrow-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px; height: 36px; align-items: center;
+  }
+  .arr {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+  }
+  .arr-label { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.5px; color: #475569; text-transform: uppercase; margin-bottom: 2px; }
+  .arr-line  { width: 1.5px; height: 14px; }
+  .arr-head  { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
+  .ac .arr-line { background: #4f8ef7; }  .ac .arr-head { border-top: 7px solid #4f8ef7; }
+  .aa .arr-line { background: #f5a623; }  .aa .arr-head { border-top: 7px solid #f5a623; }
+  .aw .arr-line { background: #2ed573; }  .aw .arr-head { border-top: 7px solid #2ed573; }
+
+  /* ══════════════════════════════ */
+  /*   ROW 2 — SERVER BOX          */
+  /* ══════════════════════════════ */
+  .server-box {
+    background: #0d1535;
+    border: 1.5px solid #1e2d5c;
+    border-radius: 14px;
+    padding: 14px 18px;
+    box-shadow: 0 0 40px rgba(79,142,247,0.07);
+    margin-bottom: 0;
+  }
+  .srv-head {
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 10px; margin-bottom: 10px;
+    border-bottom: 1px solid #1a2550;
+  }
+  .srv-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #4f8ef7, #a855f7);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .srv-title { font-size: 0.88rem; font-weight: 800; color: #fff; }
+  .srv-sub   { font-size: 0.62rem; color: #64748b; margin-top: 1px; }
+  .srv-badge {
+    margin-left: auto;
+    background: rgba(79,142,247,0.12);
+    border: 1px solid #4f8ef7;
+    color: #4f8ef7; font-size: 0.62rem; font-weight: 800;
+    padding: 3px 9px; border-radius: 5px; letter-spacing: 0.5px;
+  }
+  .srv-cols {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  }
+  .srv-col-lbl {
+    font-size: 0.58rem; font-weight: 800; letter-spacing: 1.5px;
+    text-transform: uppercase; color: #475569; margin-bottom: 7px;
+  }
+  .route {
+    display: flex; align-items: center; gap: 7px;
+    background: #0a1028; border: 1px solid #1a2550;
+    border-radius: 6px; padding: 5px 9px; margin-bottom: 5px;
+    font-size: 0.68rem;
+  }
+  .route code {
+    font-family: monospace; color: #4f8ef7;
+    background: rgba(79,142,247,0.1);
+    padding: 1px 5px; border-radius: 3px; font-size: 0.65rem;
+  }
+  .route span { color: #64748b; }
+
+  .logic-item {
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 6px;
+    border: 1px solid; display: flex; align-items: flex-start; gap: 8px;
+  }
+  .li-ai    { background: rgba(168,85,247,0.08); border-color: #a855f7; }
+  .li-prio  { background: rgba(245,166,35,0.07);  border-color: #f5a623; }
+  .li-notif { background: rgba(6,182,212,0.07);   border-color: #06b6d4; }
+  .li-icon  { font-size: 1.1rem; flex-shrink:0; }
+  .li-title { font-size: 0.72rem; font-weight: 800; }
+  .li-desc  { font-size: 0.62rem; color: #64748b; margin-top: 1px; line-height: 1.4; }
+  .li-ai .li-title    { color: #a855f7; }
+  .li-prio .li-title  { color: #f5a623; }
+  .li-notif .li-title { color: #06b6d4; }
+
+  /* ══════════════════════════════ */
+  /*   ARROW ROW 2                 */
+  /* ══════════════════════════════ */
+  .arrow-row2 {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 14px; height: 30px; align-items: center;
+  }
+
+  /* ══════════════════════════════ */
+  /*   ROW 3 — INFRA               */
+  /* ══════════════════════════════ */
+  .infra-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  }
+  .infra {
+    border-radius: 10px; padding: 11px 14px; border: 1.5px solid;
+  }
+  .infra.db  { border-color: #a855f7; background: rgba(168,85,247,0.08); box-shadow: 0 0 14px rgba(168,85,247,0.15); }
+  .infra.em  { border-color: #06b6d4; background: rgba(6,182,212,0.08);  box-shadow: 0 0 14px rgba(6,182,212,0.15); }
+  .infra.wa  { border-color: #2ed573; background: rgba(46,213,115,0.08); box-shadow: 0 0 14px rgba(46,213,115,0.15); }
+  .infra.fs  { border-color: #f5a623; background: rgba(245,166,35,0.08); box-shadow: 0 0 14px rgba(245,166,35,0.15); }
+  .inf-icon  { font-size: 1.3rem; margin-bottom: 5px; }
+  .inf-title { font-size: 0.78rem; font-weight: 800; margin-bottom: 2px; }
+  .inf-sub   { font-size: 0.62rem; color: #64748b; line-height: 1.4; margin-bottom: 6px; }
+  .db .inf-title { color: #a855f7; }
+  .em .inf-title { color: #06b6d4; }
+  .wa .inf-title { color: #2ed573; }
+  .fs .inf-title { color: #f5a623; }
+  .tag {
+    display: inline-block; font-size: 0.57rem; font-weight: 700;
+    padding: 2px 6px; border-radius: 4px; margin: 1px;
+  }
+  .t-pur { background: rgba(168,85,247,0.15); color: #a855f7; border: 1px solid #a855f7; }
+  .t-cya { background: rgba(6,182,212,0.15);  color: #06b6d4; border: 1px solid #06b6d4; }
+  .t-grn { background: rgba(46,213,115,0.15); color: #2ed573; border: 1px solid #2ed573; }
+  .t-amb { background: rgba(245,166,35,0.15); color: #f5a623; border: 1px solid #f5a623; }
+
+  /* Spacers */
+  .gap4  { height: 4px; }
+  .gap6  { height: 6px; }
+  .gap10 { height: 10px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <h1>🛣️ WGL-RoadScan — System Architecture</h1>
+  <p>Smart Road Infrastructure Platform · Warangal, Telangana · Python / Flask / SQLite</p>
+</div>
+
+<!-- LAYER 1 LABEL -->
+<div class="lbl">▸ User Layer</div>
+
+<!-- USER CARDS -->
+<div class="user-row">
+  <div class="user-card c">
+    <div class="u-icon">👤</div>
+    <div><div class="u-name">Citizen</div><div class="u-sub">Public Portal · /signup · /report</div></div>
+  </div>
+  <div class="user-card a">
+    <div class="u-icon">🛡️</div>
+    <div><div class="u-name">Admin (GWMC)</div><div class="u-sub">Command Center · /admin</div></div>
+  </div>
+  <div class="user-card w">
+    <div class="u-icon">🔧</div>
+    <div><div class="u-name">Field Worker</div><div class="u-sub">Worker Portal · /worker</div></div>
+  </div>
+</div>
+
+<!-- ARROWS DOWN -->
+<div class="arrow-row">
+  <div class="arr ac"><div class="arr-label" style="color:#4f8ef7;">Upload Photo</div><div class="arr-line"></div><div class="arr-head"></div></div>
+  <div class="arr aa"><div class="arr-label" style="color:#f5a623;">Manage & Assign</div><div class="arr-line"></div><div class="arr-head"></div></div>
+  <div class="arr aw"><div class="arr-label" style="color:#2ed573;">View Tasks & Fix</div><div class="arr-line"></div><div class="arr-head"></div></div>
+</div>
+
+<!-- LAYER 2 LABEL -->
+<div class="lbl">▸ Application Layer</div>
+
+<!-- SERVER BOX -->
+<div class="server-box">
+  <div class="srv-head">
+    <div class="srv-icon">🐍</div>
+    <div>
+      <div class="srv-title">Flask Application Server</div>
+      <div class="srv-sub">app.py · Python 3 · localhost:5000</div>
+    </div>
+    <div class="srv-badge">Python / Flask / Werkzeug</div>
+  </div>
+  <div class="srv-cols">
+    <!-- ROUTES -->
+    <div>
+      <div class="srv-col-lbl">🗂 Routes & API Endpoints</div>
+      <div class="route"><code>POST /signup & /login</code><span>Citizen & Worker Auth (hashed)</span></div>
+      <div class="route"><code>POST /login</code><span>Admin Authentication</span></div>
+      <div class="route"><code>POST /upload</code><span>Photo → AI Analysis → DB Write</span></div>
+      <div class="route"><code>GET /admin</code><span>Dashboard · KPIs · Hotspot Map</span></div>
+      <div class="route"><code>POST /admin/assign/&lt;id&gt;</code><span>Assign + Fire Notification</span></div>
+      <div class="route"><code>POST /worker/fix/&lt;id&gt;</code><span>Mark Fixed + Upload Proof</span></div>
+    </div>
+    <!-- LOGIC -->
+    <div>
+      <div class="srv-col-lbl">⚙ Core Business Logic</div>
+      <div class="logic-item li-ai">
+        <div class="li-icon">🧠</div>
+        <div>
+          <div class="li-title">CNN AI Engine (Simulated)</div>
+          <div class="li-desc">Binary Classification · Resize 224×224 · Conv2D + MaxPool · Softmax → Pothole? Yes/No + Confidence%</div>
+        </div>
+      </div>
+      <div class="logic-item li-prio">
+        <div class="li-icon">📊</div>
+        <div>
+          <div class="li-title">Smart Priority Engine</div>
+          <div class="li-desc">Score = Confidence × Traffic Density · NH-163: 1.8× · Bus Stand: 1.6× · Residential: 0.5×</div>
+        </div>
+      </div>
+      <div class="logic-item li-notif">
+        <div class="li-icon">📡</div>
+        <div>
+          <div class="li-title">Dual-Channel Dispatcher</div>
+          <div class="li-desc">On Assign → Email + WhatsApp → Worker · On Fix → Email + WhatsApp → Citizen</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ARROWS DOWN TO INFRA -->
+<div class="arrow-row2">
+  <div class="arr" style="justify-content:center;"><div class="arr-label" style="color:#a855f7;">Read / Write</div><div class="arr-line" style="background:#a855f7;"></div><div class="arr-head" style="border-top-color:#a855f7;"></div></div>
+  <div class="arr" style="justify-content:center;"><div class="arr-label" style="color:#06b6d4;">SMTP</div><div class="arr-line" style="background:#06b6d4;"></div><div class="arr-head" style="border-top-color:#06b6d4;"></div></div>
+  <div class="arr" style="justify-content:center;"><div class="arr-label" style="color:#2ed573;">Twilio API</div><div class="arr-line" style="background:#2ed573;"></div><div class="arr-head" style="border-top-color:#2ed573;"></div></div>
+  <div class="arr" style="justify-content:center;"><div class="arr-label" style="color:#f5a623;">File I/O</div><div class="arr-line" style="background:#f5a623;"></div><div class="arr-head" style="border-top-color:#f5a623;"></div></div>
+</div>
+
+<!-- LAYER 3 LABEL -->
+<div class="lbl">▸ Infrastructure / Services Layer</div>
+
+<!-- INFRA ROW -->
+<div class="infra-row">
+  <div class="infra db">
+    <div class="inf-icon">🗄️</div>
+    <div class="inf-title">SQLite Database</div>
+    <div class="inf-sub">database.db · sqlite3 module</div>
+    <div><span class="tag t-pur">users</span><span class="tag t-pur">field_workers</span><span class="tag t-pur">reports</span></div>
+  </div>
+  <div class="infra em">
+    <div class="inf-icon">📧</div>
+    <div class="inf-title">SMTP Email Server</div>
+    <div class="inf-sub">Gmail · smtp.gmail.com:587 · TLS</div>
+    <div><span class="tag t-cya">Welcome</span><span class="tag t-cya">Task Alert</span><span class="tag t-cya">Fix Notice</span></div>
+  </div>
+  <div class="infra wa">
+    <div class="inf-icon">💬</div>
+    <div class="inf-title">WhatsApp API</div>
+    <div class="inf-sub">Twilio Business API · Outbound</div>
+    <div><span class="tag t-grn">Assignment</span><span class="tag t-grn">Resolution</span></div>
+  </div>
+  <div class="infra fs">
+    <div class="inf-icon">📁</div>
+    <div class="inf-title">File Storage</div>
+    <div class="inf-sub">Local disk · static/uploads/</div>
+    <div><span class="tag t-amb">Report Photos</span><span class="tag t-amb">Proof Images</span></div>
+  </div>
+</div>
+
+</body>
+</html>

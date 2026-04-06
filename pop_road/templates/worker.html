@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-md mx-auto sm:max-w-3xl">
+    
+    <div class="mb-8 flex justify-between items-end border-b border-gray-800 pb-4">
+        <div>
+            <h2 class="text-3xl font-bold text-white mb-1"><i class="fa-solid fa-helmet-safety text-construction-yellow mr-3"></i>My Assigned Repairs</h2>
+            <p class="text-gray-400 text-sm">Warangal City Fleet View</p>
+        </div>
+        <div class="text-right">
+            <span class="text-xs text-gray-500 block mb-1">Status</span>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-500/10 text-green-400 border border-green-500/20">On Duty</span>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-4 space-y-2">
+        {% for category, message in messages %}
+          <div class="px-4 py-3 rounded-lg text-sm flex items-center gap-2 bg-green-500/10 border border-green-500/30 text-green-400">
+            <i class="fa-solid fa-circle-check"></i>
+            {{ message }}
+          </div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Mobile-responsive Task List -->
+    <div class="space-y-4">
+        {% if tasks %}
+            {% for task in tasks %}
+            <div class="glass-panel rounded-xl overflow-hidden shadow-lg border border-gray-800 relative group flex flex-col sm:flex-row">
+                
+                <!-- Status indicator line -->
+                <div class="absolute left-0 top-0 bottom-0 w-1 {% if task['severity'] == 'High' %}bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.6)]{% elif task['severity'] == 'Medium' %}bg-safety-orange{% else %}bg-green-500{% endif %}"></div>
+
+                <!-- Mock Photo -->
+                <div class="h-40 sm:h-auto sm:w-48 bg-charcoal-800 relative overflow-hidden shrink-0">
+                    <!-- Displaying the map or a placeholder since we didn't save actual user uploads for seed data -->
+                    <img src="{{ url_for('static', filename=task['image_path']) }}" alt="Damage location" class="w-full h-full object-cover mix-blend-luminosity opacity-60 group-hover:opacity-100 transition-opacity duration-300">
+                    
+                    <div class="absolute top-2 left-3">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold 
+                        {% if task['severity'] == 'High' %}bg-red-500/90 text-white
+                        {% elif task['severity'] == 'Medium' %}bg-safety-orange/90 text-white
+                        {% else %}bg-green-500/90 text-white{% endif %} shadow-sm">
+                            {{ task['severity'] }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Data Section -->
+                <div class="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="text-lg font-bold font-mono text-white">{{ task['ticket_id'] }}</h3>
+                            <span class="text-xs text-gray-500">{{ task['timestamp'].split(' ')[0] }}</span>
+                        </div>
+                        
+                        <div class="flex items-start gap-2 text-gray-300 mb-3">
+                            <i class="fa-solid fa-location-dot text-safety-orange mt-1 truncate"></i>
+                            <span class="text-sm font-medium">{{ task['location'] }}</span>
+                        </div>
+                        
+                        <p class="text-xs text-gray-500 mb-4">
+                            AI Scan: <span class="text-gray-300">{{ task['potholes_found'] }} damage points</span> detcted ({{ task['confidence'] }}% conf)
+                        </p>
+                    </div>
+                    
+                    <!-- Action Button -->
+                    <form action="{{ url_for('mark_fixed', ticket_id=task['ticket_id']) }}" method="POST" enctype="multipart/form-data" class="mt-auto flex flex-col gap-2 w-full">
+                        <div id="uploadList_{{ task['ticket_id'] }}" class="flex flex-col gap-2">
+                            <label class="cursor-pointer bg-charcoal-800 hover:bg-charcoal-700 border border-gray-600 hover:border-safety-orange text-gray-300 font-medium py-2.5 px-4 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 group/upload">
+                                <i class="fa-solid fa-camera group-hover/upload:text-safety-orange transition-colors"></i>
+                                <span class="text-sm truncate label-text">Upload Proof Photo</span>
+                                <input type="file" name="proof_photo" accept="image/*" class="hidden" onchange="handleSequentialUpload(this, '{{ task['ticket_id'] }}')" required>
+                            </label>
+                        </div>
+                        
+                        <button type="button" onclick="spawnNewPhotoInput('{{ task['ticket_id'] }}')" class="hidden text-sm text-safety-orange hover:text-safety-orangeHover transition-colors py-1.5 flex items-center justify-center gap-2 border border-dashed border-safety-orange/50 hover:border-safety-orange rounded-lg bg-safety-orange/5" id="addMoreBtn_{{ task['ticket_id'] }}">
+                            <i class="fa-solid fa-plus"></i> <span class="font-medium">Add Another Photo</span>
+                        </button>
+
+                        <button type="submit" class="w-full bg-charcoal-700 hover:bg-green-600 border border-gray-600 hover:border-green-500 text-white font-medium py-2.5 px-4 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 group/btn mt-1 shadow-lg shadow-black/20">
+                            <i class="fa-solid fa-wrench group-hover/btn:animate-spin-slow"></i>
+                            Submit Fix
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="glass-panel text-center py-16 rounded-xl border-dashed border-gray-700">
+                <i class="fa-solid fa-face-smile-beam text-4xl text-gray-500 mb-4"></i>
+                <h3 class="text-xl font-bold text-gray-300">No Pending Tasks!</h3>
+                <p class="text-gray-500 text-sm mt-2">All assigned roads are clear.</p>
+            </div>
+            {% endif %}
+    </div>
+
+</div>
+
+<!-- Spin slow utility for font awseome wrench -->
+<style>
+    @keyframes spin-slow {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+        animation: spin-slow 3s linear infinite;
+    }
+</style>
+<script>
+    function handleSequentialUpload(input, ticketId) {
+        const label = input.closest('label');
+        const textSpan = label.querySelector('.label-text');
+        const icon = label.querySelector('i');
+        
+        if (input.files && input.files.length > 0) {
+            // Cut the filename if it's too long
+            let filename = input.files[0].name;
+            if (filename.length > 20) filename = filename.substring(0, 18) + "...";
+            
+            textSpan.innerText = filename;
+            textSpan.classList.add('text-green-400', 'font-bold');
+            textSpan.classList.remove('text-gray-300');
+            label.classList.add('border-green-500/50', 'bg-green-500/10');
+            label.classList.remove('bg-charcoal-800', 'border-gray-600');
+            icon.classList.replace('fa-camera', 'fa-check-circle');
+            icon.classList.replace('group-hover/upload:text-safety-orange', 'text-green-400');
+            
+            // Show the add more button
+            document.getElementById('addMoreBtn_' + ticketId).classList.remove('hidden');
+        }
+    }
+
+    function spawnNewPhotoInput(ticketId) {
+        const list = document.getElementById('uploadList_' + ticketId);
+        
+        // Hide add more button until THIS new one is filled out
+        document.getElementById('addMoreBtn_' + ticketId).classList.add('hidden');
+        
+        const newHtml = `
+            <label class="cursor-pointer bg-charcoal-800 hover:bg-charcoal-700 border border-gray-600 hover:border-safety-orange text-gray-300 font-medium py-2.5 px-4 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 group/upload">
+                <i class="fa-solid fa-camera group-hover/upload:text-safety-orange transition-colors"></i>
+                <span class="text-sm truncate label-text">Upload Proof Photo</span>
+                <input type="file" name="proof_photo" accept="image/*" class="hidden" onchange="handleSequentialUpload(this, '${ticketId}')">
+            </label>
+        `;
+        list.insertAdjacentHTML('beforeend', newHtml);
+    }
+</script>
+{% endblock %}

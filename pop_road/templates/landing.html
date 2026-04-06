@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex flex-col items-center justify-center py-12 lg:py-20">
+    <div class="text-center mb-16 max-w-3xl">
+        <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
+            Warangal City <br/>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-safety-orange to-construction-yellow">Infrastructure Portal</span>
+        </h1>
+        <p class="text-lg text-gray-400 mb-8 max-w-2xl mx-auto leading-relaxed">
+            Select your portal below. Public reporting is open to all citizens, while official portals require authorization.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl">
+        <!-- Citizen -->
+        <a href="/public-login" class="glass-panel border-2 border-gray-600 hover:border-blue-500 rounded-2xl p-8 transition-colors group">
+            <div class="w-16 h-16 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-3xl mb-6 shadow-[0_0_15px_rgba(59,130,246,0.2)] group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-camera"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-2">Public Portal</h3>
+            <p class="text-gray-400">Report potholes and road damage. No login required.</p>
+        </a>
+
+        <!-- Worker -->
+        <a href="/login" class="glass-panel border-2 border-gray-600 hover:border-construction-yellow rounded-2xl p-8 transition-colors group">
+            <div class="w-16 h-16 rounded-xl bg-construction-yellow/20 text-construction-yellow flex items-center justify-center text-3xl mb-6 shadow-[0_0_15px_rgba(241,196,15,0.2)] group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-helmet-safety"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-2">Field Crew Login</h3>
+            <p class="text-gray-400">Official login for GWMC field workers to manage tasks.</p>
+        </a>
+
+        <!-- Admin -->
+        <a href="/login" class="glass-panel border-2 border-gray-600 hover:border-safety-orange rounded-2xl p-8 transition-colors group">
+            <div class="w-16 h-16 rounded-xl bg-safety-orange/20 text-safety-orange flex items-center justify-center text-3xl mb-6 shadow-[0_0_15px_rgba(255,140,0,0.2)] group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-building-shield"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-2">Command Center</h3>
+            <p class="text-gray-400">Administrative dashboard for task delegation and AI review.</p>
+        </a>
+    </div>
+</div>
+{% endblock %}

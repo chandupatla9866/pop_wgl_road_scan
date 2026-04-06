@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex flex-col items-center justify-center py-12">
+    <div class="w-full max-w-md glass-panel rounded-2xl p-8 border border-gray-700 shadow-2xl relative overflow-hidden">
+        <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-500 to-blue-300"></div>
+        
+        <div class="text-center mb-8">
+            <div class="w-16 h-16 rounded-full bg-charcoal-700 flex items-center justify-center mx-auto mb-4 border border-gray-600">
+                <i class="fa-solid fa-user-plus text-2xl text-blue-400"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-white">Create Account</h2>
+            <p class="text-gray-400 text-sm mt-2">Join the Citizen Reporting Network</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="bg-blue-500/10 border border-blue-500/50 text-blue-400 px-4 py-3 rounded mb-6 text-sm flex items-center gap-2">
+                <i class="fa-solid fa-circle-info"></i> {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form action="/signup" method="POST" class="space-y-5">
+            <div>
+                <label for="email" class="block text-sm font-medium text-gray-300 mb-1.5">Email Address</label>
+                <input type="email" id="email" name="email" required autocomplete="email" class="w-full bg-charcoal-900 border border-gray-600 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors" placeholder="citizen@warangal.in">
+            </div>
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-300 mb-1.5">Password</label>
+                <div class="relative">
+                    <input type="password" id="password" name="password" required class="w-full bg-charcoal-900 border border-gray-600 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors pr-10" placeholder="••••••••">
+                    <button type="button" onclick="togglePasswordVisibility(this)" class="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-white transition-colors focus:outline-none cursor-pointer">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+            <button type="submit" class="w-full flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-lg transition-colors shadow-lg shadow-blue-500/20 mt-4 cursor-pointer">
+                Sign Up
+            </button>
+        </form>
+
+        <div class="mt-6 flex items-center justify-between">
+            <span class="border-b border-gray-700 w-1/5 lg:w-1/4"></span>
+            <span class="text-xs text-center text-gray-500 uppercase font-medium tracking-wide">Or</span>
+            <span class="border-b border-gray-700 w-1/5 lg:w-1/4"></span>
+        </div>
+
+        <div class="mt-6 text-center">
+            <p class="text-sm text-gray-400">Already have an account? <a href="/public-login" class="text-blue-400 hover:text-blue-300 font-semibold underline underline-offset-2">Sign in</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

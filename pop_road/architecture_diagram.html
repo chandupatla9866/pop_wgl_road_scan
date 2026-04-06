@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WGL-RoadScan — Architecture Diagram</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #060b1f;
+      --surface:   #0d1535;
+      --card:      #111c3f;
+      --border:    #1e2d5c;
+      --blue:      #4f8ef7;
+      --blue-glow: rgba(79,142,247,0.25);
+      --amber:     #f5a623;
+      --amber-glow:rgba(245,166,35,0.25);
+      --green:     #2ed573;
+      --green-glow:rgba(46,213,115,0.25);
+      --purple:    #a855f7;
+      --purple-glow:rgba(168,85,247,0.25);
+      --cyan:      #06b6d4;
+      --cyan-glow: rgba(6,182,212,0.25);
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --radius:    12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 24px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    header .badge {
+      display: inline-block;
+      background: linear-gradient(90deg, var(--blue), var(--purple));
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+    }
+    header h1 {
+      font-size: 2.6rem;
+      font-weight: 800;
+      background: linear-gradient(120deg, #fff 40%, var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    /* ── DIAGRAM WRAPPER ── */
+    .diagram {
+      max-width: 1300px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* ── LAYER LABEL ── */
+    .layer-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding-left: 4px;
+    }
+
+    /* ── SECTION ── */
+    .section {
+      margin-bottom: 12px;
+    }
+
+    /* ── ARROW CONNECTOR ── */
+    .connector {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 60px;
+      position: relative;
+    }
+    .connector svg {
+      overflow: visible;
+    }
+
+    /* ── USERS LAYER ── */
+    .users-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .actor-card {
+      border-radius: var(--radius);
+      padding: 22px 18px;
+      text-align: center;
+      border: 1.5px solid;
+      position: relative;
+      transition: transform 0.25s, box-shadow 0.25s;
+      cursor: default;
+    }
+    .actor-card:hover { transform: translateY(-4px); }
+    .actor-card.citizen  { background: linear-gradient(135deg, var(--blue-glow), #060b1f);  border-color: var(--blue);   box-shadow: 0 0 24px var(--blue-glow);  }
+    .actor-card.admin    { background: linear-gradient(135deg, var(--amber-glow), #060b1f); border-color: var(--amber);  box-shadow: 0 0 24px var(--amber-glow); }
+    .actor-card.worker   { background: linear-gradient(135deg, var(--green-glow), #060b1f); border-color: var(--green);  box-shadow: 0 0 24px var(--green-glow); }
+    .actor-icon { font-size: 2.6rem; margin-bottom: 10px; }
+    .actor-name { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+    .actor-sub  { font-size: 0.78rem; color: var(--muted); }
+    .citizen .actor-name  { color: var(--blue);  }
+    .admin   .actor-name  { color: var(--amber); }
+    .worker  .actor-name  { color: var(--green); }
+
+    /* ── ARROW SVG LABELS ── */
+    .arrow-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .arrow-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 0;
+    }
+    .arrow-item .arrow-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .arrow-down {
+      width: 2px;
+      height: 40px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .arrow-down .line {
+      flex: 1;
+      width: 2px;
+      border-left: 2px dashed;
+    }
+    .arrow-down .head {
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+    }
+    .citizen-arrow .line { border-color: var(--blue); }
+    .citizen-arrow .head { border-top: 8px solid var(--blue); }
+    .admin-arrow   .line { border-color: var(--amber); }
+    .admin-arrow   .head { border-top: 8px solid var(--amber); }
+    .worker-arrow  .line { border-color: var(--green); }
+    .worker-arrow  .head { border-top: 8px solid var(--green); }
+
+    /* ── SERVER BOX ── */
+    .server-box {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 0 60px rgba(79,142,247,0.08), 0 8px 40px rgba(0,0,0,0.5);
+    }
+    .server-box .server-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .server-box .server-title .icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+    }
+    .server-box .server-title h2 {
+      font-size: 1.2rem; font-weight: 700; color: #fff;
+    }
+    .server-box .server-title span {
+      font-size: 0.75rem; color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .server-box .server-title .badge-tech {
+      margin-left: auto;
+      background: rgba(79,142,247,0.15);
+      border: 1px solid var(--blue);
+      color: var(--blue);
+      font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .server-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .server-col-title {
+      font-size: 10px; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .route-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      transition: border-color 0.2s;
+    }
+    .route-item:hover { border-color: var(--blue); }
+    .route-item code {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--blue);
+      font-size: 0.75rem;
+      background: rgba(79,142,247,0.1);
+      padding: 2px 6px; border-radius: 4px;
+    }
+    .route-item .desc { color: var(--muted); font-size: 0.74rem; }
+
+    .logic-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 14px; border-radius: 10px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .logic-item.ai-item   { background: linear-gradient(135deg, rgba(168,85,247,0.1), var(--surface)); border-color: var(--purple); }
+    .logic-item.prio-item { background: linear-gradient(135deg, rgba(245,166,35,0.08), var(--surface)); border-color: var(--amber); }
+    .logic-item.notif-item{ background: linear-gradient(135deg, rgba(6,182,212,0.08), var(--surface));  border-color: var(--cyan); }
+    .logic-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+    .logic-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 3px; }
+    .logic-desc  { font-size: 0.74rem; color: var(--muted); line-height: 1.5; }
+    .logic-item.ai-item    .logic-title { color: var(--purple); }
+    .logic-item.prio-item  .logic-title { color: var(--amber); }
+    .logic-item.notif-item .logic-title { color: var(--cyan); }
+
+    /* ── BOTTOM INFRA ROW ── */
+    .infra-row {
+      display: grid;
+      grid-template-columns: 2fr 1.5fr 1.5fr 1fr;
+      gap: 16px;
+    }
+    .infra-card {
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      border: 1.5px solid;
+      transition: transform 0.25s, box-shadow 0.25s;
+      cursor: default;
+    }
+    .infra-card:hover { transform: translateY(-4px); }
+    .infra-card.db     { background: linear-gradient(135deg, var(--purple-glow), #060b1f); border-color: var(--purple); box-shadow: 0 0 20px var(--purple-glow); }
+    .infra-card.email  { background: linear-gradient(135deg, var(--cyan-glow),   #060b1f); border-color: var(--cyan);   box-shadow: 0 0 20px var(--cyan-glow); }
+    .infra-card.wa     { background: linear-gradient(135deg, var(--green-glow),  #060b1f); border-color: var(--green);  box-shadow: 0 0 20px var(--green-glow); }
+    .infra-card.storage{ background: linear-gradient(135deg, rgba(245,166,35,0.15), #060b1f); border-color: var(--amber); box-shadow: 0 0 20px var(--amber-glow); }
+
+    .infra-icon  { font-size: 1.8rem; margin-bottom: 8px; }
+    .infra-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+    .infra-sub   { font-size: 0.72rem; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+    .db .infra-title     { color: var(--purple); }
+    .email .infra-title  { color: var(--cyan); }
+    .wa .infra-title     { color: var(--green); }
+    .storage .infra-title{ color: var(--amber); }
+
+    .table-tag {
+      display: inline-block;
+      background: rgba(168,85,247,0.15);
+      border: 1px solid var(--purple);
+      color: var(--purple);
+      font-size: 10px; font-weight: 600;
+      padding: 2px 7px; border-radius: 5px;
+      margin: 2px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .infra-tag {
+      display: inline-block;
+      font-size: 10px; font-weight: 600;
+      padding: 2px 7px; border-radius: 5px;
+      margin: 2px;
+    }
+    .tag-cyan  { background: rgba(6,182,212,0.15); border: 1px solid var(--cyan);  color: var(--cyan); }
+    .tag-green { background: rgba(46,213,115,0.15); border: 1px solid var(--green); color: var(--green); }
+    .tag-amber { background: rgba(245,166,35,0.15); border: 1px solid var(--amber); color: var(--amber); }
+
+    /* arrow between server and infra */
+    .infra-arrows {
+      display: grid;
+      grid-template-columns: 2fr 1.5fr 1.5fr 1fr;
+      gap: 16px;
+    }
+
+    /* ── LEGEND ── */
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      flex-wrap: wrap;
+      margin-top: 40px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.8rem; color: var(--muted);
+    }
+    .legend-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .users-row, .arrow-row { grid-template-columns: 1fr; }
+      .server-cols { grid-template-columns: 1fr; }
+      .infra-row, .infra-arrows { grid-template-columns: 1fr 1fr; }
+      header h1 { font-size: 1.8rem; }
+    }
+    @media (max-width: 600px) {
+      .infra-row, .infra-arrows { grid-template-columns: 1fr; }
+    }
+
+    /* print */
+    @media print {
+      body { background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">System Architecture</div>
+  <h1>WGL-RoadScan Platform</h1>
+  <p>End-to-end Smart Infrastructure & Pothole Management System — Warangal, Telangana</p>
+</header>
+
+<div class="diagram">
+
+  <!-- ═══════════════════ LAYER 1: USERS ═══════════════════ -->
+  <div class="section">
+    <div class="layer-label">▸ User Layer</div>
+    <div class="users-row">
+      <div class="actor-card citizen">
+        <div class="actor-icon">👤</div>
+        <div class="actor-name">Citizen</div>
+        <div class="actor-sub">Public Portal  •  /signup  •  /report</div>
+      </div>
+      <div class="actor-card admin">
+        <div class="actor-icon">🛡️</div>
+        <div class="actor-name">Admin (GWMC)</div>
+        <div class="actor-sub">Command Center  •  /admin</div>
+      </div>
+      <div class="actor-card worker">
+        <div class="actor-icon">🔧</div>
+        <div class="actor-name">Field Worker</div>
+        <div class="actor-sub">Worker Portal  •  /worker</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- arrows down -->
+  <div class="arrow-row">
+    <div class="arrow-item">
+      <div class="arrow-label" style="color: var(--blue);">Upload Photo + Login</div>
+      <div class="arrow-down citizen-arrow">
+        <div class="line"></div>
+        <div class="head"></div>
+      </div>
+    </div>
+    <div class="arrow-item">
+      <div class="arrow-label" style="color: var(--amber);">Manage Reports & Assign</div>
+      <div class="arrow-down admin-arrow">
+        <div class="line"></div>
+        <div class="head"></div>
+      </div>
+    </div>
+    <div class="arrow-item">
+      <div class="arrow-label" style="color: var(--green);">View Tasks & Mark Fixed</div>
+      <div class="arrow-down worker-arrow">
+        <div class="line"></div>
+        <div class="head"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ LAYER 2: FLASK SERVER ═══════════════════ -->
+  <div class="section">
+    <div class="layer-label">▸ Application Layer</div>
+    <div class="server-box">
+      <div class="server-title">
+        <div class="icon">🐍</div>
+        <div>
+          <h2>Flask Application Server</h2>
+          <span>app.py  •  Python 3  •  localhost:5000</span>
+        </div>
+        <div class="badge-tech">Python / Flask</div>
+      </div>
+
+      <div class="server-cols">
+        <!-- ROUTES COL -->
+        <div>
+          <div class="server-col-title">🗂 Routes &amp; API Endpoints</div>
+          <div class="route-item"><code>GET /</code><span class="desc">Landing Page</span></div>
+          <div class="route-item"><code>POST /signup</code><span class="desc">Citizen Registration (Hashed PW)</span></div>
+          <div class="route-item"><code>POST /public-login</code><span class="desc">Citizen Authentication</span></div>
+          <div class="route-item"><code>POST /login</code><span class="desc">Admin &amp; Worker Auth</span></div>
+          <div class="route-item"><code>POST /upload</code><span class="desc">Photo Upload → AI Analysis → DB Write</span></div>
+          <div class="route-item"><code>GET  /admin</code><span class="desc">Dashboard, KPIs, Hotspot Map</span></div>
+          <div class="route-item"><code>POST /admin/assign/&lt;id&gt;</code><span class="desc">Assign Worker + Dispatch Notification</span></div>
+          <div class="route-item"><code>POST /admin/add-worker</code><span class="desc">Add Field Worker to Roster</span></div>
+          <div class="route-item"><code>GET  /worker</code><span class="desc">Worker Task Portal</span></div>
+          <div class="route-item"><code>POST /worker/fix/&lt;id&gt;</code><span class="desc">Mark Fixed + Upload Proof Photo</span></div>
+        </div>
+
+        <!-- CORE LOGIC COL -->
+        <div>
+          <div class="server-col-title">⚙ Core Business Logic</div>
+          <div class="logic-item ai-item">
+            <div class="logic-icon">🧠</div>
+            <div>
+              <div class="logic-title">CNN AI Engine (Simulated)</div>
+              <div class="logic-desc">Binary Image Classification. Resizes input to 224×224, passes through Conv2D + MaxPool layers (ReLU), then Dense layer (Softmax) to detect if pothole is present and estimate confidence %.</div>
+            </div>
+          </div>
+          <div class="logic-item prio-item">
+            <div class="logic-icon">📊</div>
+            <div>
+              <div class="logic-title">Smart Priority Engine</div>
+              <div class="logic-desc">Priority Score = AI Confidence × Location Traffic Density. Mulugu Road (NH-163) has 1.8× weight vs. 0.5× for residential roads. Ensures busiest roads get fixed first.</div>
+            </div>
+          </div>
+          <div class="logic-item notif-item">
+            <div class="logic-icon">📡</div>
+            <div>
+              <div class="logic-title">Dual-Channel Dispatcher</div>
+              <div class="logic-desc">On task assignment: fires Email (SMTP) + WhatsApp alert to field worker. On repair completion: notifies citizen that their ticket is resolved.</div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /server-cols -->
+    </div><!-- /server-box -->
+  </div>
+
+  <!-- arrows down to infra -->
+  <div class="infra-arrows">
+    <div class="arrow-item">
+      <div class="arrow-label" style="color: var(--purple);">Read / Write via SQLite3</div>
+      <div class="arrow-down" style="height:36px;">
+        <div class="line" style="border-color: var(--purple);"></div>
+        <div class="head" style="border-top-color: var(--purple);"></div>
+      </div>
+    </div>
+    <div class="arrow-item">
+      <div class="arrow-label" style="color: var(--cyan);">SMTP via smtplib</div>
+      <div class="arrow-down" style="height:36px;">
+        <div class="line" style="border-color: var(--cyan);"></div>
+        <div class="head" style="border-top-color: var(--cyan);"></div>
+      </div>
+    </div>
+    <div class="arrow-item">
+      <div class="arrow-label" style="color: var(--green);">Twilio Business API</div>
+      <div class="arrow-down" style="height:36px;">
+        <div class="line" style="border-color: var(--green);"></div>
+        <div class="head" style="border-top-color: var(--green);"></div>
+      </div>
+    </div>
+    <div class="arrow-item">
+      <div class="arrow-label" style="color: var(--amber);">OS Filesystem</div>
+      <div class="arrow-down" style="height:36px;">
+        <div class="line" style="border-color: var(--amber);"></div>
+        <div class="head" style="border-top-color: var(--amber);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ LAYER 3: INFRASTRUCTURE ═══════════════════ -->
+  <div class="section">
+    <div class="layer-label">▸ Infrastructure / Services Layer</div>
+    <div class="infra-row">
+      <div class="infra-card db">
+        <div class="infra-icon">🗄️</div>
+        <div class="infra-title">SQLite Database</div>
+        <div class="infra-sub">Local relational DB  •  database.db<br>Managed via Python sqlite3 module</div>
+        <div>
+          <span class="table-tag">users</span>
+          <span class="table-tag">field_workers</span>
+          <span class="table-tag">reports</span>
+        </div>
+        <div style="margin-top:10px; font-size:0.73rem; color:var(--muted); line-height:1.6;">
+          <b style="color:#c4b5fd;">reports:</b> ticket_id, location, severity, status, confidence, priority_score, proof_image_path, reported_by<br>
+          <b style="color:#c4b5fd;">users:</b> email, password_hash, role<br>
+          <b style="color:#c4b5fd;">field_workers:</b> name, username, password_hash, email, phone
+        </div>
+      </div>
+
+      <div class="infra-card email">
+        <div class="infra-icon">📧</div>
+        <div class="infra-title">SMTP Email Server</div>
+        <div class="infra-sub">Gmail SMTP<br>smtp.gmail.com : 587<br>TLS Encrypted</div>
+        <span class="infra-tag tag-cyan">Welcome Email</span>
+        <span class="infra-tag tag-cyan">Task Alert</span>
+        <span class="infra-tag tag-cyan">Resolution Notice</span>
+      </div>
+
+      <div class="infra-card wa">
+        <div class="infra-icon">💬</div>
+        <div class="infra-title">WhatsApp API</div>
+        <div class="infra-sub">Twilio Business API<br>(Simulated in demo)<br>Outbound messages</div>
+        <span class="infra-tag tag-green">Assignment Alert</span>
+        <span class="infra-tag tag-green">Fix Confirmation</span>
+      </div>
+
+      <div class="infra-card storage">
+        <div class="infra-icon">📁</div>
+        <div class="infra-title">File Storage</div>
+        <div class="infra-sub">Local disk<br>static/uploads/</div>
+        <span class="infra-tag tag-amber">Report Photos</span>
+        <span class="infra-tag tag-amber">Proof Images</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ LEGEND ═══════════════════ -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blue);"></div>Citizen Flow</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--amber);"></div>Admin Flow</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div>Worker Flow</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple);"></div>Database</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--cyan);"></div>Email Service</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a3e635;"></div>WhatsApp Service</div>
+    <div class="legend-item">
+      <svg width="24" height="10">
+        <line x1="0" y1="5" x2="20" y2="5" stroke="#64748b" stroke-width="2" stroke-dasharray="4,3"/>
+      </svg>
+      Notification Channel
+    </div>
+  </div>
+
+</div><!-- /diagram -->
+
+</body>
+</html>

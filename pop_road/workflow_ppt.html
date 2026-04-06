@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>WGL-RoadScan Workflow</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #060b1f;
+    color: #e2e8f0;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 28px 14px;
+  }
+
+  /* HEADER */
+  .hdr { text-align: center; margin-bottom: 12px; }
+  .hdr h1 {
+    font-size: 1.4rem; font-weight: 900;
+    background: linear-gradient(120deg, #fff 40%, #4f8ef7 80%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hdr p { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
+
+  /* FLOW STRIP (horizontal steps) */
+  .flow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    flex: 1;
+  }
+
+  /* EACH STEP */
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 136px;
+    flex-shrink: 0;
+  }
+
+  /* ACTOR CHIP */
+  .actor {
+    font-size: 0.55rem; font-weight: 800; letter-spacing: 1.2px;
+    text-transform: uppercase; padding: 3px 9px;
+    border-radius: 20px; border: 1px solid; margin-bottom: 7px;
+    white-space: nowrap;
+  }
+  .ac-cit { color: #4f8ef7; border-color: #4f8ef7; background: rgba(79,142,247,0.12); }
+  .ac-ai  { color: #a855f7; border-color: #a855f7; background: rgba(168,85,247,0.12); }
+  .ac-adm { color: #f5a623; border-color: #f5a623; background: rgba(245,166,35,0.12); }
+  .ac-dis { color: #06b6d4; border-color: #06b6d4; background: rgba(6,182,212,0.12); }
+  .ac-wrk { color: #2ed573; border-color: #2ed573; background: rgba(46,213,115,0.12); }
+  .ac-res { color: #2ed573; border-color: #2ed573; background: rgba(46,213,115,0.18); }
+
+  /* STEP CIRCLE */
+  .circle {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.35rem; border: 2.5px solid;
+    margin-bottom: 8px; flex-shrink: 0;
+    position: relative; z-index: 1;
+  }
+  .cit .circle  { border-color: #4f8ef7; background: rgba(79,142,247,0.12); }
+  .ai  .circle  { border-color: #a855f7; background: rgba(168,85,247,0.12); }
+  .adm .circle  { border-color: #f5a623; background: rgba(245,166,35,0.12); }
+  .dis .circle  { border-color: #06b6d4; background: rgba(6,182,212,0.12); }
+  .wrk .circle  { border-color: #2ed573; background: rgba(46,213,115,0.12); }
+  .res .circle  { border-color: #2ed573; background: rgba(46,213,115,0.2); }
+
+  /* STEP CARD */
+  .card {
+    border-radius: 9px; padding: 9px 10px;
+    border: 1.5px solid; width: 100%; text-align: center;
+    position: relative;
+  }
+  .cit .card { border-color: #4f8ef7; background: rgba(79,142,247,0.07); }
+  .ai  .card { border-color: #a855f7; background: rgba(168,85,247,0.07); }
+  .adm .card { border-color: #f5a623; background: rgba(245,166,35,0.07); }
+  .dis .card { border-color: #06b6d4; background: rgba(6,182,212,0.07); }
+  .wrk .card { border-color: #2ed573; background: rgba(46,213,115,0.07); }
+  .res .card { border-color: #2ed573; background: rgba(46,213,115,0.1); }
+
+  .card-title {
+    font-size: 0.7rem; font-weight: 800; margin-bottom: 4px; line-height: 1.3;
+  }
+  .cit .card-title { color: #4f8ef7; }
+  .ai  .card-title { color: #a855f7; }
+  .adm .card-title { color: #f5a623; }
+  .dis .card-title { color: #06b6d4; }
+  .wrk .card-title { color: #2ed573; }
+  .res .card-title { color: #2ed573; }
+
+  .card-body {
+    font-size: 0.6rem; color: #94a3b8; line-height: 1.45; margin-bottom: 5px;
+  }
+  .pill {
+    display: inline-block; font-size: 0.52rem; font-weight: 700;
+    padding: 2px 6px; border-radius: 4px; margin: 1px;
+    background: rgba(255,255,255,0.05); border: 1px solid #1e2d5c; color: #64748b;
+  }
+
+  /* CONNECTOR ARROW between steps */
+  .connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: 58px; /* align with circles */
+    width: 36px;
+    flex-shrink: 0;
+    gap: 2px;
+  }
+  .conn-line {
+    height: 2px; width: 28px;
+    background: linear-gradient(90deg, #1e3a5f, #2d5a8e);
+  }
+  .conn-head {
+    width: 0; height: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 7px solid #2d5a8e;
+  }
+  .conn-label {
+    font-size: 0.5rem; color: #334155; font-weight: 700; text-align: center;
+    letter-spacing: 0.3px; margin-top: 3px; white-space: nowrap;
+  }
+
+  /* DECISION DIAMOND (between step 2 & 3) */
+  .diamond-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-start; padding-top: 46px;
+    width: 80px; flex-shrink: 0;
+  }
+  .diamond {
+    width: 70px; height: 70px;
+    background: rgba(168,85,247,0.12);
+    border: 2px solid #a855f7;
+    border-radius: 10px;
+    transform: rotate(45deg);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .diamond-inner {
+    transform: rotate(-45deg);
+    text-align: center;
+    font-size: 0.55rem; font-weight: 800; color: #a855f7;
+    line-height: 1.3;
+  }
+  .yes-no {
+    display: flex; justify-content: space-between;
+    width: 90px; margin-top: 4px;
+  }
+  .yn {
+    font-size: 0.52rem; font-weight: 800;
+    padding: 1px 6px; border-radius: 4px;
+  }
+  .yn-y { color: #2ed573; background: rgba(46,213,115,0.1); border: 1px solid #2ed573; }
+  .yn-n { color: #f43f5e; background: rgba(244,63,94,0.1);  border: 1px solid #f43f5e; }
+
+  /* LEGEND */
+  .legend {
+    display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;
+    padding-top: 8px; border-top: 1px solid #0f1a38; margin-top: 10px;
+  }
+  .li { display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #64748b; }
+  .ld { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <h1>🛣️ WGL-RoadScan — System Workflow</h1>
+  <p>End-to-end process: Citizen Reports a Pothole → AI Detects → Admin Assigns → Worker Fixes → Citizen Notified</p>
+</div>
+
+<!-- FLOW -->
+<div class="flow">
+
+  <!-- STEP 1: CITIZEN REPORTS -->
+  <div class="step cit">
+    <div class="actor ac-cit">👤 Citizen</div>
+    <div class="circle">📸</div>
+    <div class="card">
+      <div class="card-title">Sign Up & Upload Photo</div>
+      <div class="card-body">Registers with email. Takes a pothole photo, selects location & submits.</div>
+      <span class="pill">POST /upload</span>
+      <span class="pill">Auth via DB</span>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="connector">
+    <div style="display:flex;align-items:center;">
+      <div class="conn-line"></div>
+      <div class="conn-head"></div>
+    </div>
+    <div class="conn-label">Photo sent</div>
+  </div>
+
+  <!-- STEP 2: AI ENGINE -->
+  <div class="step ai">
+    <div class="actor ac-ai">🧠 AI System</div>
+    <div class="circle">🤖</div>
+    <div class="card">
+      <div class="card-title">CNN Image Classification</div>
+      <div class="card-body">224×224 resize → Conv2D → MaxPool → Softmax. Outputs: Yes/No + Confidence%</div>
+      <span class="pill">Severity</span>
+      <span class="pill">Confidence%</span>
+    </div>
+  </div>
+
+  <!-- DIAMOND -->
+  <div class="diamond-wrap">
+    <div class="diamond">
+      <div class="diamond-inner">Pothole<br>Found?</div>
+    </div>
+    <div class="yes-no">
+      <span class="yn yn-n">❌ No</span>
+      <span class="yn yn-y">✅ Yes</span>
+    </div>
+  </div>
+
+  <!-- STEP 3: PRIORITY + DB -->
+  <div class="step ai">
+    <div class="actor ac-ai">⚙️ System</div>
+    <div class="circle">📊</div>
+    <div class="card">
+      <div class="card-title">Priority Score & DB Save</div>
+      <div class="card-body">Score = Confidence × Traffic Density. Ticket saved as Pending in SQLite.</div>
+      <span class="pill">WGL-XXXX</span>
+      <span class="pill">Priority Score</span>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="connector">
+    <div style="display:flex;align-items:center;">
+      <div class="conn-line"></div>
+      <div class="conn-head"></div>
+    </div>
+    <div class="conn-label">New ticket</div>
+  </div>
+
+  <!-- STEP 4: ADMIN -->
+  <div class="step adm">
+    <div class="actor ac-adm">🛡️ Admin</div>
+    <div class="circle">🗺️</div>
+    <div class="card">
+      <div class="card-title">Review Dashboard & Assign</div>
+      <div class="card-body">Sees KPIs, hotspot map. Assigns field worker to the ticket.</div>
+      <span class="pill">GET /admin</span>
+      <span class="pill">POST /assign</span>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="connector">
+    <div style="display:flex;align-items:center;">
+      <div class="conn-line"></div>
+      <div class="conn-head"></div>
+    </div>
+    <div class="conn-label">Trigger alert</div>
+  </div>
+
+  <!-- STEP 5: DISPATCH -->
+  <div class="step dis">
+    <div class="actor ac-dis">📡 Dispatch</div>
+    <div class="circle">📡</div>
+    <div class="card">
+      <div class="card-title">Dual-Channel Notification</div>
+      <div class="card-body">Email (SMTP Gmail) + WhatsApp (Twilio) sent to Worker with task details.</div>
+      <span class="pill">📧 Email</span>
+      <span class="pill">💬 WhatsApp</span>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="connector">
+    <div style="display:flex;align-items:center;">
+      <div class="conn-line"></div>
+      <div class="conn-head"></div>
+    </div>
+    <div class="conn-label">Alerted</div>
+  </div>
+
+  <!-- STEP 6: WORKER -->
+  <div class="step wrk">
+    <div class="actor ac-wrk">🔧 Worker</div>
+    <div class="circle">🔧</div>
+    <div class="card">
+      <div class="card-title">Fix Road & Upload Proof</div>
+      <div class="card-body">Goes to location, repairs road, uploads photo proof & marks Fixed.</div>
+      <span class="pill">POST /fix</span>
+      <span class="pill">Proof Photo</span>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="connector">
+    <div style="display:flex;align-items:center;">
+      <div class="conn-line"></div>
+      <div class="conn-head"></div>
+    </div>
+    <div class="conn-label">Closed</div>
+  </div>
+
+  <!-- STEP 7: RESOLVED -->
+  <div class="step res">
+    <div class="actor ac-res">✅ Done</div>
+    <div class="circle">🎉</div>
+    <div class="card">
+      <div class="card-title">Citizen Notified & Ticket Closed</div>
+      <div class="card-body">Email + WhatsApp sent to citizen. Status → Fixed. Loop complete!</div>
+      <span class="pill">📧 Email</span>
+      <span class="pill">💬 WhatsApp</span>
+    </div>
+  </div>
+
+</div><!-- /flow -->
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="li"><div class="ld" style="background:#4f8ef7;"></div>Citizen</div>
+  <div class="li"><div class="ld" style="background:#a855f7;"></div>AI System</div>
+  <div class="li"><div class="ld" style="background:#f5a623;"></div>Admin (GWMC)</div>
+  <div class="li"><div class="ld" style="background:#06b6d4;"></div>Notification Dispatcher</div>
+  <div class="li"><div class="ld" style="background:#2ed573;"></div>Field Worker / Resolved</div>
+  <div class="li" style="margin-left:12px;">
+    <svg width="22" height="8"><line x1="0" y1="4" x2="15" y2="4" stroke="#2d5a8e" stroke-width="2"/><polygon points="15,0 22,4 15,8" fill="#2d5a8e"/></svg>
+    Process Flow
+  </div>
+  <div class="li">
+    <div style="width:12px;height:12px;border:1.5px solid #a855f7;border-radius:2px;transform:rotate(45deg);background:rgba(168,85,247,0.1);"></div>
+    Decision Point
+  </div>
+</div>
+
+</body>
+</html>
